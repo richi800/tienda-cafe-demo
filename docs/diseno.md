@@ -241,8 +241,11 @@ Reglas:
   sustituyeron por versiones con "Ladera" y se eliminaron del repositorio (`set-caja-lata`,
   `cafe-bolsa-microlote` y `bolsa-en-cocina`). Los originales recibidos están en
   `public/imagenes/recibidas/`, que está en `.gitignore` para que no se publiquen.
+- **Etiqueta de la bolsa corregida (2026-12-01):** la bolsa translúcida (Descafeinado Oaxaca)
+  decía "LANDERA MICRO-LOTE" junto al código QR. Como la etiqueta es blanca y lisa, se tapó la
+  palabra con el mismo degradado gris del fondo y se escribió "LADERA" en Bahnschrift (condensada
+  y del mismo ancho), con sharp. El original corregido es `recibidas/v3-bolsa-ladera-corregida.jpg`.
 - **Pendientes de las imágenes (no del código):**
-  - La etiqueta de la bolsa translúcida (Descafeinado Oaxaca) todavía dice "LANDERA MICRO-LOTE" junto al código QR.
   - La caja del hero tiene textos en inglés y "single origin".
   - El letrero del cafetal repite "CAFETERO".
 - **Panorámica sin usar:** `cafetal-panoramica.webp` (1600 x 873) está en `recibidas/` porque
