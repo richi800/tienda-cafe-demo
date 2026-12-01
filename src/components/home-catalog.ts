@@ -58,6 +58,44 @@ export type HomeCatalogSection = {
   content: CatalogSectionContent;
 };
 
+/** Encabezado fijo de una sección de catálogo: no depende de los productos. */
+export type CatalogSectionHeading = Pick<HomeCatalogSection, "id" | "title" | "description">;
+
+const PROMOTIONS_HEADING: CatalogSectionHeading = {
+  id: "promociones",
+  title: "Promociones",
+  description: "Precios especiales por tiempo limitado en productos seleccionados.",
+};
+
+const COFFEE_HEADING: CatalogSectionHeading = {
+  id: CATEGORY_SECTIONS.coffee.id,
+  title: "Café",
+  description: "Café en grano y molido de Chiapas, Veracruz y Oaxaca, listo para tu método favorito.",
+};
+
+const MACHINES_HEADING: CatalogSectionHeading = {
+  id: CATEGORY_SECTIONS.machines.id,
+  title: "Cafeteras",
+  description: "Equipos para preparar espresso y café filtrado en casa.",
+};
+
+const ACCESSORIES_HEADING: CatalogSectionHeading = {
+  id: CATEGORY_SECTIONS.accessories.id,
+  title: "Accesorios",
+  description: "Tazas y utensilios para preparar y servir tu café.",
+};
+
+/**
+ * Ancla, título y texto de las secciones de catálogo, en el orden de la portada. El estado de
+ * carga los usa para pintar los mismos banners (y las mismas anclas) antes de tener productos.
+ */
+export const HOME_CATALOG_HEADINGS: readonly CatalogSectionHeading[] = [
+  PROMOTIONS_HEADING,
+  COFFEE_HEADING,
+  MACHINES_HEADING,
+  ACCESSORIES_HEADING,
+];
+
 /** Acción de los avisos: el café es la categoría que siempre tiene sentido recorrer. */
 const SEE_COFFEE: CatalogNoticeAction = { label: "Ver café", href: "#cafe" };
 
@@ -96,9 +134,7 @@ export function buildHomeCatalog(products: readonly Product[]): HomeCatalogSecti
 
   return [
     {
-      id: "promociones",
-      title: "Promociones",
-      description: "Precios especiales por tiempo limitado en productos seleccionados.",
+      ...PROMOTIONS_HEADING,
       bannerImages: [],
       content: contentFor(promotions, {
         title: "Sin promociones por ahora",
@@ -108,10 +144,7 @@ export function buildHomeCatalog(products: readonly Product[]): HomeCatalogSecti
       }),
     },
     {
-      id: CATEGORY_SECTIONS.coffee.id,
-      title: "Café",
-      description:
-        "Café en grano y molido de Chiapas, Veracruz y Oaxaca, listo para tu método favorito.",
+      ...COFFEE_HEADING,
       bannerImages: [],
       content: contentFor(byCategory("coffee"), {
         title: "Próximamente",
@@ -120,9 +153,7 @@ export function buildHomeCatalog(products: readonly Product[]): HomeCatalogSecti
       }),
     },
     {
-      id: CATEGORY_SECTIONS.machines.id,
-      title: "Cafeteras",
-      description: "Equipos para preparar espresso y café filtrado en casa.",
+      ...MACHINES_HEADING,
       bannerImages: machines.length > 0 ? machineImages : [],
       content: contentFor(machines, {
         title: "Próximamente",
@@ -132,9 +163,7 @@ export function buildHomeCatalog(products: readonly Product[]): HomeCatalogSecti
       }),
     },
     {
-      id: CATEGORY_SECTIONS.accessories.id,
-      title: "Accesorios",
-      description: "Tazas y utensilios para preparar y servir tu café.",
+      ...ACCESSORIES_HEADING,
       bannerImages: accessories.length > 0 ? [CUPS_IMAGE] : [],
       content: contentFor(accessories, {
         title: "Próximamente",

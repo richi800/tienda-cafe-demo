@@ -33,9 +33,30 @@ no obliga a tocar la interfaz.
 
 | Ruta                   | Archivo                                 | Render                                   |
 | ---------------------- | --------------------------------------- | ---------------------------------------- |
-| `/`                    | `src/app/page.tsx`                      | Estático                                 |
+| `/`                    | `src/app/page.tsx`                      | Estático; el catálogo, dentro de `<Suspense>` |
 | `/productos/[handle]`  | `src/app/productos/[handle]/page.tsx`   | Estático; un HTML por producto en el build |
 | Cualquier otra         | `src/app/not-found.tsx`                 | 404 general de la tienda                 |
+
+### Portada
+
+- `page.tsx` no lee datos: pinta el hero y las secciones fijas (La diferencia, Suscripción,
+  ayuda y términos), que forman el App Shell, y envuelve en `<Suspense>` a `HomeCatalog`
+  (`home-catalog-content.tsx`, junto a la ruta).
+- `HomeCatalog` llama a `getProducts`, arma las secciones con `buildHomeCatalog` y pinta el
+  sub-header (`SectionNav`) y las cuatro secciones de catálogo. Antes la página esperaba
+  `getProducts()` fuera de `<Suspense>`: la portada entera dependía del catálogo y la validación
+  de navegación instantánea avisaba en desarrollo ("URL data outside of Suspense"). Se eligió
+  hacer streaming de esa parte, no `instant = false`, para que la navegación a la portada pinte
+  al instante el hero.
+- El espacio reservado (`HomeCatalogFallback`) usa los encabezados fijos
+  `HOME_CATALOG_HEADINGS` (`src/components/home-catalog.ts`), los mismos que usa
+  `buildHomeCatalog`, de modo que las anclas existen desde el primer pintado.
+- `SectionNav` va dentro del límite porque `useActiveSection` busca las secciones en el DOM al
+  montarse; montado junto al esqueleto seguiría observando nodos ya reemplazados.
+- En producción la portada sigue prerenderizada con el catálogo (`getProducts` es
+  `"use cache"`; el build la marca como estática), así que en la carga directa el esqueleto no
+  llega a verse: aparece al navegar mientras llega el contenido, y en `next dev`, que renderiza
+  en cada petición.
 
 ### Ficha de producto
 

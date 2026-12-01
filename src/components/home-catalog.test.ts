@@ -4,7 +4,7 @@ import { sampleProducts } from "@/data/sample-products";
 import type { Product } from "@/domain/product";
 
 import { CUPS_IMAGE, DRIP_MACHINE_IMAGE, ESPRESSO_MACHINE_IMAGE } from "./editorial-images";
-import { buildHomeCatalog, type HomeCatalogSection } from "./home-catalog";
+import { buildHomeCatalog, HOME_CATALOG_HEADINGS, type HomeCatalogSection } from "./home-catalog";
 import { CATALOG_SECTIONS } from "./store-sections";
 
 /** Café sin precio anterior, como los que hoy entrega Shopify (`compareAtPrice` en 0). */
@@ -102,5 +102,15 @@ describe("buildHomeCatalog", () => {
     if (content.kind !== "notice") throw new Error("Se esperaba un aviso");
 
     expect(content.notice.action).toBeUndefined();
+  });
+
+  it("usa en cada sección el mismo encabezado que pinta el estado de carga", () => {
+    const headings = buildHomeCatalog(sampleProducts).map(({ id, title, description }) => ({
+      id,
+      title,
+      description,
+    }));
+
+    expect(headings).toEqual(HOME_CATALOG_HEADINGS);
   });
 });

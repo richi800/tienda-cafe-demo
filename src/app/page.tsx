@@ -1,21 +1,17 @@
 import Image from "next/image";
+import { Suspense } from "react";
 
-import { CatalogNoticePanel } from "@/components/CatalogNoticePanel";
-import { CategorySection } from "@/components/CategorySection";
 import { ORIGIN_IMAGE } from "@/components/editorial-images";
 import { Faq } from "@/components/Faq";
-import { Hero, HERO_ID } from "@/components/Hero";
-import { ProductGrid } from "@/components/ProductGrid";
+import { Hero } from "@/components/Hero";
 import { Section } from "@/components/Section";
-import { buildHomeCatalog } from "@/components/home-catalog";
-import { SectionNav } from "@/components/SectionNav";
-import { CATALOG_SECTIONS } from "@/components/store-sections";
 import {
   FREE_SHIPPING_THRESHOLD_MXN,
   SUBSCRIPTION_DISCOUNT_PERCENT,
 } from "@/data/announcements";
 import { faqs } from "@/data/faqs";
-import { getProducts } from "@/data/products";
+
+import { HomeCatalog, HomeCatalogFallback } from "./home-catalog-content";
 
 /** Punto de la propuesta de valor de la sección "La diferencia". */
 type Differentiator = {
@@ -49,35 +45,25 @@ const PROMOTION_TERMS: readonly string[] = [
  * Portada de la tienda: hero, sub-header fijo, promociones y una sección por categoría,
  * la diferencia, suscripción, preguntas frecuentes con contacto y condiciones de las
  * promociones. Cada sección es el destino de un enlace del encabezado, del hero, del
- * sub-header o del pie. Qué muestra cada sección de catálogo (tarjetas o un aviso si está
- * vacía) lo decide `buildHomeCatalog`.
+ * sub-header o del pie.
+ *
+ * Solo las secciones de catálogo leen el catálogo; van dentro de `<Suspense>` en
+ * `HomeCatalog`, junto con el sub-header (ahí se explica por qué). Leerlo en la página hacía que la portada entera esperara a los
+ * productos y que la validación de navegación instantánea avisara en desarrollo ("URL data
+ * outside of Suspense"). Así, el hero y las secciones fijas quedan en el App Shell y se pintan
+ * al instante, y el catálogo llega por streaming con un esqueleto que reserva su espacio
+ * (`HomeCatalogFallback`).
  *
  * @returns El contenido de la página de inicio.
  */
-export default async function HomePage() {
-  const products = await getProducts();
-  const catalog = buildHomeCatalog(products);
-
+export default function HomePage() {
   return (
     <>
       <Hero />
-      <SectionNav sections={CATALOG_SECTIONS} triggerId={HERO_ID} />
 
-      {catalog.map((section) => (
-        <CategorySection
-          key={section.id}
-          id={section.id}
-          title={section.title}
-          description={section.description}
-          images={section.bannerImages}
-        >
-          {section.content.kind === "products" ? (
-            <ProductGrid products={section.content.products} />
-          ) : (
-            <CatalogNoticePanel notice={section.content.notice} />
-          )}
-        </CategorySection>
-      ))}
+      <Suspense fallback={<HomeCatalogFallback />}>
+        <HomeCatalog />
+      </Suspense>
 
       <Section
         id="diferencia"
