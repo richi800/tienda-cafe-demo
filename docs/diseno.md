@@ -61,6 +61,8 @@ de componentes e indicadores de foco, 3:1.
 | `ink-900`          | `sand-100`    | 15.58:1   | AA y AAA (texto y anillo de foco)         |
 | `ink-900`          | `clay-200`    | 12.99:1   | AA y AAA (titular, botón negro y foco)    |
 | `ink-700`          | `clay-200`    | 6.25:1    | AA (categoría y subtítulo del hero)       |
+| `ink-700`          | trama `#DDC9B8` | 5.54:1  | AA (punto más oscuro de `hero-texture`)   |
+| `ink-900`          | trama `#DDC9B8` | 11.51:1 | AA y AAA (titular, enlace y puntos de confianza del hero) |
 | `white`            | `espresso-900` | 17.64:1  | AA y AAA (título del banner)              |
 | `white`            | `espresso-700` | 11.08:1  | AA y AAA                                  |
 | `white`            | trama `#58483E` | 8.71:1  | AA y AAA (punto más claro de la textura)  |
@@ -134,6 +136,9 @@ Decisión: en la ficha de producto el `h1` es el nombre del producto y usa el ta
 porque comparte columna con el precio y nombres largos (por ejemplo "Cafetera de espresso Ladera
 Pro", de los datos de ejemplo) ocuparían tres líneas a `text-6xl`. El precio de la ficha (`text-3xl`) sigue siendo el dato
 más llamativo después del nombre.
+
+Excepción: el `h1` del hero sube a `text-7xl` (4.5rem) desde `2xl`, porque ocupa un panel de
+casi 1000 px de alto y a `text-6xl` se veía pequeño (ver Hero).
 
 Reglas: un solo `h1` por página, sin saltos de nivel; el texto de 0.875rem no usa `ink-500`
 salvo el precio anterior tachado, que siempre acompaña al precio vigente.
@@ -256,6 +261,9 @@ Reglas:
 - `banner-texture` (utilidad en `globals.css`): degradado a 135 grados de `espresso-900` a
   `espresso-700` con una trama de puntos blancos al 8 % cada 14 px. Solo CSS, sin imágenes.
   El contraste se midió contra el punto más claro de la trama (`#58483E`).
+- `hero-texture` (utilidad en `globals.css`): fondo `clay-200` con una trama de puntos `ink-900`
+  al 6 % cada 14 px, solo en el bloque de texto del hero. El contraste se midió contra el punto
+  más oscuro (`#DDC9B8`): 5.54:1 con `ink-700` y 11.51:1 con `ink-900`.
 
 ## Desplazamiento
 
@@ -295,8 +303,17 @@ Reglas:
 Estados de datos por vista (carga, vacío, error y éxito):
 
 - **Portada:** se prerenderiza con el catálogo de Shopify o, sin variables de entorno, con los
-  datos de ejemplo, así que no tiene estado de carga. Cada sección de catálogo tiene dos estados
-  que decide `buildHomeCatalog` (`src/components/home-catalog.ts`), una función pura probada:
+  datos de ejemplo. Aun así, solo el sub-header y las secciones de catálogo van dentro de
+  `<Suspense>` (`HomeCatalog`, en `src/app/home-catalog-content.tsx`); el hero, La diferencia,
+  Suscripción, la ayuda y los términos forman el App Shell y se pintan al instante.
+  - **Carga** (`HomeCatalogFallback`): se ve al navegar a la portada mientras llega el catálogo.
+    Pinta los cuatro banners reales (título, texto y ancla, que salen de `HOME_CATALOG_HEADINGS`
+    y no dependen de los productos) y en el lugar de las tarjetas un `ProductGridSkeleton` de
+    tres tarjetas. Así las pestañas del hero y el menú ya llevan a su sección, y al llegar el
+    contenido la página casi no se mueve. Sin fotos editoriales en el banner, porque dependen de
+    que haya productos. El contenedor lleva `aria-busy="true"` y el texto oculto "Cargando
+    productos". El sub-header no se muestra durante la carga (solo aparece al pasar el hero).
+  - Cada sección de catálogo tiene dos estados al llegar los datos, que decide `buildHomeCatalog` (`src/components/home-catalog.ts`), una función pura probada:
   - **Con productos:** tarjetas (`ProductGrid`); Cafeteras y Accesorios muestran además sus fotos
     editoriales en el banner.
   - **Sin productos:** `CatalogNoticePanel` en el lugar de las tarjetas. Promociones dice "Sin
@@ -364,6 +381,7 @@ Estados de datos por vista (carga, vacío, error y éxito):
 | `Section`     | `src/components/Section.tsx`     | Sección con `h2`, descripción y fondo `default`/`muted` |
 | `ProductCard` | `src/components/ProductCard.tsx` | Tarjeta blanca con cinta de descuento, colores, precio y botón de compra |
 | `ProductGrid` | `src/components/ProductGrid.tsx` | Rejilla de `ProductCard` con estado vacío             |
+| `ProductGridSkeleton` | `src/components/ProductGridSkeleton.tsx` | Esqueleto de carga con la forma de `ProductGrid` |
 | `CatalogNoticePanel` | `src/components/CatalogNoticePanel.tsx` | Aviso de sección de catálogo vacía ("Próximamente" o "Sin promociones por ahora") |
 | `Faq`         | `src/components/Faq.tsx`         | Acordeón `details`/`summary` con "Mostrar más"      |
 | `Footer`      | `src/components/Footer.tsx`      | Pagos de demostración, redes, país, enlaces, volver arriba y aviso |
@@ -489,16 +507,41 @@ Estados de datos por vista (carga, vacío, error y éxito):
 ### Hero
 
 - **Propósito:** presentar el café de la tienda y repartir a las secciones.
-- **Props:** ninguna; el texto es fijo. Exporta `HERO_ID` (`inicio`), que observa el sub-header.
-- **Contenido:** bloque `clay-200` con la etiqueta "Café de especialidad" en mayúsculas
-  (`ink-700`), el titular "De Chiapas, Veracruz y Oaxaca a tu taza" en negritas (`h1`), el
-  subtítulo sobre el tueste en pequeños lotes y el botón `dark` "Conoce nuestros cafés" (a
-  `/#cafe`). Decisión: el hero habla del café porque es la única categoría con productos
-  garantizados en Shopify; no nombra modelos de cafeteras ni accesorios; a la derecha, la foto de ambiente (`HERO_IMAGE`, ver Imágenes) sobre un
-  espacio reservado `neutral-200`.
+- **Props:** ninguna; el texto es fijo. Exporta `HERO_ID` (`inicio`), que observa el sub-header,
+  y `HERO_HIGHLIGHTS`, los puntos de confianza.
+- **Contenido:** bloque `clay-200` con textura de puntos (`hero-texture`), compuesto en tres
+  franjas: arriba la etiqueta "Café de especialidad" en mayúsculas (`ink-700`) precedida por
+  una línea corta de 40 px; al centro el titular "De Chiapas, Veracruz y Oaxaca a tu taza" en
+  negritas (`h1`), el subtítulo sobre el tueste en pequeños lotes, el botón `dark` "Conoce
+  nuestros cafés" (a `/#cafe`) y el enlace secundario "Descubre la diferencia" (a
+  `/#diferencia`); abajo, desde `xl`, tres puntos de confianza en columnas con filete superior
+  `ink-900`: "Origen indicado en cada bolsa", "Fecha de tueste en la etiqueta" y "Envío gratis
+  desde $899" (el monto sale de `FREE_SHIPPING_THRESHOLD_MXN`). Decisión: el hero habla del café
+  porque es la única categoría con productos garantizados en Shopify; no nombra modelos de
+  cafeteras ni accesorios; a la derecha, la foto de ambiente (`HERO_IMAGE`, ver Imágenes) sobre
+  un espacio reservado `neutral-200`.
+- **Composición:** en pantallas anchas el bloque mide lo mismo que la foto cuadrada (950 px a
+  1900 px de ancho) y con solo el texto quedaba vacío. Etiqueta arriba, mensaje centrado y
+  puntos de confianza abajo ocupan la altura completa como una página editorial; la trama y
+  los filetes dan textura sin imágenes nuevas. Los puntos de confianza repiten afirmaciones de
+  La diferencia y de la franja de avisos: no hay cifras, reseñas ni premios inventados, y
+  cumplen la regla de textos fijos (valen con Shopify y con los datos de ejemplo).
+- **Jerarquía de acciones:** el botón `dark` es la única píldora; "Descubre la diferencia" es
+  un enlace subrayado `ink-900` con flecha, con área táctil de 44 px (`min-h-11`), para no
+  competir con la acción principal. El subrayado engrosa en hover.
 - **Celular:** texto arriba e imagen abajo con proporción 4:3 (`--aspect-hero-compact`); botón a
-  ancho completo. **Desde `md`:** dos columnas iguales a todo el ancho de la ventana; la imagen
-  es cuadrada (`--aspect-hero`) y el bloque de color se estira a su altura.
+  ancho completo y el enlace secundario centrado debajo. Sin puntos de confianza para no
+  alargar la primera pantalla (la franja de avisos ya anuncia el envío gratis). **Desde `sm`:**
+  botón y enlace en una fila. **Desde `md`:** dos columnas iguales a todo el ancho de la
+  ventana; la imagen es cuadrada (`--aspect-hero`) y el bloque de color se estira a su altura.
+  En `md` y `lg` el enlace va bajo el botón, porque en una fila el botón se partía en tres
+  líneas. **Desde `xl`:** botón y enlace en fila, puntos de confianza visibles y relleno
+  inferior de 80 px para que la barra de pestañas (que tapa 32 px) no toque los puntos.
+  **Desde `2xl`:** titular `text-7xl`, subtítulo `text-xl` y más relleno, para que el
+  mensaje tenga peso en el panel de casi 1000 px. Es la única excepción a la escala del `h1`.
+- **Pendiente:** entre 768 y 1023 px el bloque de texto ya era más alto que la foto cuadrada y
+  queda una franja blanca bajo la imagen; resolverlo exige cambiar el recorte de la foto en
+  tableta, fuera del alcance de este ajuste.
 - **Barra de pestañas:** `HeroTabs` dentro de `Container`, subida 32 px (`-mt-8`) para montarse
   sobre el borde inferior del hero.
 - **Accesibilidad:** único `h1` de la portada; la sección se nombra con él. La foto lleva un
@@ -693,6 +736,21 @@ Estados de datos por vista (carga, vacío, error y éxito):
   En la portada el vacío no llega a usarse: `buildHomeCatalog` muestra `CatalogNoticePanel` en su
   lugar. Se conserva para otros listados (por ejemplo, los relacionados).
 
+### ProductGridSkeleton
+
+- **Propósito:** reservar el espacio de una `ProductGrid` mientras llegan los productos, sin
+  saltos de diseño.
+- **Props:** `count` opcional (tarjetas reservadas; por omisión 3, una fila en escritorio).
+- **Contenido:** la misma rejilla que `ProductGrid` y tarjetas con la forma de `ProductCard`:
+  borde `neutral-200`, radio `lg`, foto `neutral-100` con `--aspect-product-compact` y, desde
+  `md`, `--aspect-product`; barras `neutral-100` (radio `sm`) para nombre, notas (píldora),
+  texto y precio, y una píldora `neutral-200` de 44 px en el lugar del botón.
+- **Qué no es:** no simula productos. No lleva textos, precios, enlaces ni cinta de descuento.
+- **Movimiento:** pulso suave (`motion-safe:animate-pulse`); con `prefers-reduced-motion` queda
+  estático.
+- **Accesibilidad:** la lista es decorativa (`aria-hidden`). Quien la usa marca su región con
+  `aria-busy` y anuncia la carga con texto oculto (por ejemplo, "Cargando productos").
+
 ### CatalogNoticePanel
 
 - **Propósito:** que una sección de catálogo sin productos se vea intencional y ofrezca un
@@ -786,7 +844,8 @@ categoría, la sección `muted` "También te puede interesar" con hasta tres `Pr
 ## Orden de la portada
 
 Hero con `HeroTabs`, `SectionNav` (fijo, aparece tras el hero), cuatro `CategorySection`
-(Promociones, Café, Cafeteras y Accesorios), La diferencia (foto de ambiente y los tres
+(Promociones, Café, Cafeteras y Accesorios; con `ProductGridSkeleton` mientras carga el
+catálogo), La diferencia (foto de ambiente y los tres
 puntos; en celular apilados, desde `lg` en dos columnas), Suscripción, ¿Necesitas ayuda? (FAQ
 y contacto) y Términos y condiciones. `HelpWidget` está en el layout y aparece en todas las
 páginas.

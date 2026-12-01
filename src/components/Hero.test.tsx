@@ -1,8 +1,10 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
+import { FREE_SHIPPING_THRESHOLD_MXN } from "@/data/announcements";
+
 import { HERO_IMAGE } from "./editorial-images";
-import { Hero } from "./Hero";
+import { Hero, HERO_HIGHLIGHTS } from "./Hero";
 
 describe("Hero", () => {
   it("muestra la foto de ambiente con alt, medidas reales y carga prioritaria", () => {
@@ -34,6 +36,28 @@ describe("Hero", () => {
 
     expect(html).toContain("aspect-hero-compact");
     expect(html).toContain("md:aspect-hero");
+  });
+
+  it("ofrece La diferencia como enlace secundario, sin un segundo botón", () => {
+    const html = renderToStaticMarkup(<Hero />);
+
+    const link = html.match(/<a [^>]*href="\/#diferencia"[^>]*>Descubre la diferencia<svg/)?.[0];
+
+    expect(link).toBeDefined();
+    // Es un enlace subrayado con área táctil de 44 px, no una píldora que compita con la acción.
+    expect(link).toContain("min-h-11");
+    expect(link).toContain("underline");
+    expect(link).not.toContain("rounded-pill");
+  });
+
+  it("muestra los puntos de confianza con el umbral de envío gratis, solo desde xl", () => {
+    const html = renderToStaticMarkup(<Hero />);
+
+    expect(HERO_HIGHLIGHTS).toContain(`Envío gratis desde $${FREE_SHIPPING_THRESHOLD_MXN}`);
+    for (const highlight of HERO_HIGHLIGHTS) {
+      expect(html).toContain(`>${highlight}</li>`);
+    }
+    expect(html).toMatch(/<ul class="hidden [^"]*xl:grid"/);
   });
 
 });

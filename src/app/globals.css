@@ -117,3 +117,17 @@
     14px 14px,
     100% 100%;
 }
+
+/*
+ * Fondo del bloque de texto del hero: `clay-200` con una trama de puntos `ink-900` al 6 %, que
+ * da textura al panel sin competir con el texto. El punto más oscuro (#DDC9B8) mantiene 5.54:1
+ * con `ink-700` y 11.51:1 con `ink-900`.
+ */
+@utility hero-texture {
+  background-color: var(--color-clay-200);
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--color-ink-900) 6%, transparent) 1px,
+    transparent 1.5px
+  );
+  background-size: 14px 14px;
+}
