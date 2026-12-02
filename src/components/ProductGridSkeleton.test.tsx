@@ -29,7 +29,8 @@ describe("ProductGridSkeleton", () => {
   it("no simula productos: no tiene textos, enlaces ni precios", () => {
     const html = renderToStaticMarkup(<ProductGridSkeleton count={1} />);
 
-    expect(html.replace(/<[^>]+>/g, "")).toBe("");
+    // Cualquier texto visible aparecería justo después del cierre de una etiqueta.
+    expect(html).not.toMatch(/>[^<]/);
     expect(html).not.toContain("<a");
   });
 });
