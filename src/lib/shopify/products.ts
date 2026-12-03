@@ -45,6 +45,7 @@ export const PRODUCTS_QUERY = /* GraphQL */ `
         }
         variants(first: 1) {
           nodes {
+            id
             price {
               amount
               currencyCode
@@ -78,6 +79,7 @@ export type ShopifyProductNode = {
   flavorNotes: { value: string } | null;
   variants: {
     nodes: readonly {
+      id: string;
       price: Money;
       compareAtPrice: Money | null;
     }[];
@@ -216,6 +218,7 @@ export function mapShopifyProduct(node: ShopifyProductNode): Product {
     compareAtPrice: normalizeCompareAtPrice(variant.compareAtPrice),
     image: mapImage(node.featuredImage, node.title),
     availableForSale: node.availableForSale,
+    variantId: variant.id,
   };
 }
 

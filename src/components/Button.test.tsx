@@ -64,4 +64,38 @@ describe("Button", () => {
     expect(classes).not.toContain("bg-buy-700");
     expect(classes).not.toMatch(/(hover|active):/);
   });
+
+  it("envía el formulario con type submit", () => {
+    expect(renderToStaticMarkup(<Button type="submit">Agregar</Button>)).toContain(
+      'type="submit"',
+    );
+  });
+
+  it("en curso conserva la variante y se anuncia como no disponible sin perder el foco", () => {
+    const html = renderToStaticMarkup(
+      <Button type="submit" busy>
+        Agregando...
+      </Button>,
+    );
+
+    expect(html).toContain('aria-disabled="true"');
+    expect(html).toContain("bg-buy-700");
+    expect(html).toContain("cursor-progress");
+    expect(html).not.toContain(' disabled=""');
+  });
+
+  it("con external renderiza un enlace normal al destino", () => {
+    const html = renderToStaticMarkup(
+      <Button href="https://tienda.example/checkout" external describedBy="nota">
+        Pagar
+      </Button>,
+    );
+
+    expect(html).toBe(
+      `<a href="https://tienda.example/checkout" aria-describedby="nota" class="${
+        html.match(/class="([^"]+)"/)?.[1] ?? ""
+      }">Pagar</a>`,
+    );
+    expect(html).toContain("bg-buy-700");
+  });
 });

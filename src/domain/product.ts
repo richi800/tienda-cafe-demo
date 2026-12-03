@@ -69,6 +69,11 @@ export type Product = {
   image?: ProductImage;
   /** Indica si hay existencias disponibles para comprar. */
   availableForSale: boolean;
+  /**
+   * Variante que se agrega al carrito. Solo existe en productos de Shopify; sin ella el
+   * producto se puede ver pero no comprar (por ejemplo, con los datos de ejemplo).
+   */
+  variantId?: string;
 };
 
 /**

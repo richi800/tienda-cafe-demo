@@ -293,6 +293,9 @@ Reglas:
 | Botón `secondary`     | Borde `ink-900`, sin fondo, píldora | `bg-neutral-100` / `bg-neutral-200` | Foco global                       |
 | Botón `dark`          | `bg-ink-900 text-white`, píldora | `bg-ink-700`                       | Acción del hero                        |
 | Botón no disponible   | `bg-neutral-200 text-ink-700` (7.06:1), píldora, `cursor-not-allowed`; en la ficha dice "Agregar al carrito" | Sin cambios: no tiene hover ni estado activo | `aria-disabled="true"`, enfocable y descrito por una nota visible |
+| Botón en curso (`busy`) | Conserva la variante; el texto dice qué pasa ("Agregando...") y el cursor es `progress` | — | `aria-disabled="true"` sin `disabled`, para no perder el foco; el formulario cancela un segundo envío |
+| Mensaje de resultado  | Éxito: panel `neutral-100` con texto `ink-900`. Error: panel blanco con borde `ink-900` y texto en negritas | — | Dentro de una región `role="status"`; el texto explica el resultado, el color no |
+| Botón de cantidad (+ / -) | Círculo de 44 px con icono `ink-900` dentro de una píldora con borde `neutral-500` | `bg-neutral-100` / `bg-neutral-200` | En el límite (1 o 10): `aria-disabled`, icono `ink-500` y sin hover |
 | Precio normal         | `text-buy-700`                  | —                                   | —                                      |
 | Precio de oferta      | `text-sale-700` y precio anterior `ink-500` tachado (`<del>`) | — | Texto oculto "Precio de oferta" y "Precio anterior" |
 | Cinta de descuento    | Banda diagonal `bg-promo-600 text-white`, por ejemplo "-18%" | —     | Lectores de pantalla oyen "18% de descuento" |
@@ -330,10 +333,24 @@ Estados de datos por vista (carga, vacío, error y éxito):
     datos de ejemplo.
 - **Ficha de producto:** se prerenderiza, así que no tiene estado de carga. Éxito: la ficha
   completa. No encontrado: el 404 de la tienda ("No encontramos este producto"). Sin
-  relacionados: la sección "También te puede interesar" no se muestra. La compra está "no
-  disponible" mientras no exista el carrito, o "Agotado" si no hay existencias. El estado de
-  error (falla de la fuente de datos) se definirá con la conexión a Shopify.
-- **Carrito y catálogo:** se definirán con su módulo.
+  relacionados: la sección "También te puede interesar" no se muestra. La compra tiene tres
+  estados (ver `ProductDetail`): comprable, agotado y sin Shopify (no disponible). Al agregar,
+  el formulario muestra "Agregando...", y después el resultado (éxito con "Ver carrito" o el
+  error de la acción). El estado de error de la fuente lo cubre el repositorio (datos de
+  ejemplo).
+- **Carrito (`/carrito`):**
+  - **Carga** (`CartSkeleton`): título y ruta de navegación al instante; en el lugar del
+    contenido, dos líneas y el panel del resumen en bloques neutros, con `aria-busy` y
+    "Cargando carrito".
+  - **Sin Shopify** (`CartNotice kind="disabled"`): "La compra no está disponible en esta
+    demostración" y "Seguir comprando". Es lo que se ve en la CI y sin `.env.local`.
+  - **Vacío** (`CartNotice kind="empty"`): "Tu carrito está vacío" y "Seguir comprando". También
+    si no hay carrito, si caducó o si Shopify no respondió al leerlo (`getCart` devuelve `null`).
+  - **Con productos** (`CartView`): líneas y resumen con "Pagar".
+  - **Cambios:** la cantidad cambia en pantalla al instante y "Quitar" dice "Quitando..."; el
+    resultado (éxito o error) aparece en la región de mensajes de `CartFeedback`, sobre el
+    contenido, y el contador del encabezado se actualiza.
+- **Catálogo:** se definirá con su módulo.
 
 ## Reglas de uso
 
@@ -360,12 +377,22 @@ Estados de datos por vista (carga, vacío, error y éxito):
 | Componente    | Archivo                          | Descripción                                          |
 | ------------- | -------------------------------- | ---------------------------------------------------- |
 | `Container`   | `src/components/Container.tsx`   | Ancho máximo y márgenes laterales                    |
-| `Button`      | `src/components/Button.tsx`      | Píldora `primary` (compra), `secondary` o `dark`; enlace si recibe `href`; estado no disponible |
+| `Button`      | `src/components/Button.tsx`      | Píldora `primary` (compra), `secondary` o `dark`; enlace (interno o `external`) si recibe `href`; `submit`; estados no disponible y en curso |
 | `AnnouncementBar` | `src/components/AnnouncementBar.tsx` | Franja de avisos con flechas, "Compra ahora" y términos |
 | `Header`      | `src/components/Header.tsx`      | Marca, menú por categorías e iconos (favoritos, búsqueda, cuenta, carrito) |
 | `MobileMenu`  | `src/components/MobileMenu.tsx`  | Menú colapsable por debajo de `xl`                   |
 | `IconButton`  | `src/components/IconButton.tsx`  | Botón o enlace circular de 44 px con icono y contador opcional |
-| Iconos        | `src/components/icons.tsx`       | SVG propios en línea: interfaz (corazón, lupa, persona, bolsa, menú, cerrar, flechas), secciones (grano, cafetera, taza, hoja, etiqueta), ayuda y redes genéricas |
+| `CartLink`    | `src/components/CartLink.tsx`    | Enlace del encabezado a `/carrito` con el número de piezas (componente cliente) |
+| `AddToCartForm` | `src/components/AddToCartForm.tsx` | Cantidad y "Agregar al carrito" de la ficha, con su mensaje de resultado (componente cliente) |
+| `CartFeedback` | `src/components/CartFeedback.tsx` | Región de mensajes de la página del carrito y contexto para anunciar en ella (componente cliente) |
+| `CartView`    | `src/components/CartView.tsx`    | Líneas del carrito y resumen del pedido                |
+| `CartLineItem` | `src/components/CartLineItem.tsx` | Línea: foto, nombre, variante, precios, cantidad y "Quitar" |
+| `CartQuantityStepper` | `src/components/CartQuantityStepper.tsx` | Botones de restar y sumar una pieza (componente cliente) |
+| `RemoveCartLineButton` | `src/components/RemoveCartLineButton.tsx` | Botón "Quitar" de una línea (componente cliente) |
+| `CartSummary` | `src/components/CartSummary.tsx` | Subtotal, "Pagar" (checkout de Shopify), nota y "Seguir comprando" |
+| `CartNotice`  | `src/components/CartNotice.tsx`  | Aviso de carrito vacío o de compra no disponible     |
+| `CartSkeleton` | `src/components/CartSkeleton.tsx` | Esqueleto de carga con la forma de `CartView`        |
+| Iconos        | `src/components/icons.tsx`       | SVG propios en línea: interfaz (corazón, lupa, persona, bolsa, menú, cerrar, flechas, más y menos), secciones (grano, cafetera, taza, hoja, etiqueta), ayuda y redes genéricas |
 | `Breadcrumb`  | `src/components/Breadcrumb.tsx`  | Ruta de navegación para páginas interiores           |
 | `ProductDetail` | `src/components/ProductDetail.tsx` | Contenido de la ficha: foto, nombre, precio, color, compra y descripción |
 | `ProductMedia` | `src/components/ProductMedia.tsx` | Espacio de la imagen con cinta de descuento e insignia de agotado (tarjeta y ficha) |
@@ -402,8 +429,9 @@ Estados de datos por vista (carga, vacío, error y éxito):
 
 - **Propósito:** acción o enlace con aspecto de botón.
 - **Props:** `children`; `variant` (`primary` por defecto, `secondary` o `dark`); `href`
-  opcional; `unavailable` y `describedBy` para acciones que aún no existen; `className` para
-  el ancho.
+  opcional y `external` para destinos fuera de la tienda; `type` (`button` o `submit`);
+  `unavailable` y `describedBy` para acciones que aún no existen; `busy` para una acción en
+  curso; `className` para el ancho.
 - **Variantes:** `primary` (píldora `buy-700`, texto `white`) para comprar; `dark` (píldora
   `ink-900`, texto `white`) para la acción de un bloque editorial como el hero; `secondary`
   (píldora con borde `ink-900`, sin fondo).
@@ -411,11 +439,15 @@ Estados de datos por vista (carga, vacío, error y éxito):
   **No disponible:** `<button aria-disabled="true">` que sigue siendo enfocable y se describe
   con `aria-describedby`; no navega aunque reciba `href`. Ignora la variante y se ve atenuado
   (`neutral-200` con texto `ink-700`, 7.06:1), sin hover ni estado activo y con cursor
-  `not-allowed`. Aún no hay estado de carga.
+  `not-allowed`. **En curso (`busy`):** conserva la variante y su contraste, agrega
+  `aria-disabled="true"` y el cursor `progress`; quien lo usa cambia el texto ("Agregando...")
+  y cancela un segundo envío. Decisión: no se usa `disabled` porque el navegador le quitaría el
+  foco al botón y quien usa teclado perdería su lugar.
 - **Celular y escritorio:** alto mínimo de 44 px y relleno lateral de 24 px. Quien lo usa decide
   el ancho (`w-full` en tarjetas y en el hero en celular).
-- **Accesibilidad:** con `href` renderiza un enlace de `next/link` (navega); sin `href` o no
-  disponible, un `<button type="button">` (actúa), para que se anuncie el rol correcto.
+- **Accesibilidad:** con `href` renderiza un enlace de `next/link` (navega), o un `<a>` normal
+  si es `external` (la página de pago de Shopify); sin `href` o no disponible, un `<button>`
+  (actúa), para que se anuncie el rol correcto.
 
 ### AnnouncementBar
 
@@ -442,11 +474,13 @@ Estados de datos por vista (carga, vacío, error y éxito):
 ### Header
 
 - **Propósito:** marca, navegación por categorías y accesos rápidos.
-- **Props:** `logoSrc` (ruta del logo o `null`); `cartCount` opcional (0 por defecto).
+- **Props:** `logoSrc` (ruta del logo o `null`). El número del carrito no llega por props: lo
+  obtiene `CartLink` en el navegador.
 - **Contenido:** marca a la izquierda (logo con `next/image` o "Café Ladera" en texto con
   `--font-display`); menú Promociones (en `promo-600`), Café, Cafeteras, Accesorios,
   Suscripción y ¿Necesitas ayuda?, definido una sola vez en `main-navigation.ts`; a la derecha,
-  botones de icono de favoritos, búsqueda, cuenta y carrito con contador.
+  botones de icono de favoritos, búsqueda y cuenta, y el enlace al carrito con contador
+  (`CartLink`).
 - **Enlaces:** apuntan a secciones de la portada (`/#promociones`, `/#cafe`, ...) hasta que
   existan las páginas de catálogo; una prueba impide publicar otro tipo de destino.
 - **Celular y tableta (menos de 1280 px):** una fila de 64 px con botón de menú, marca e
@@ -459,8 +493,9 @@ Estados de datos por vista (carga, vacío, error y éxito):
   anclas de la misma página.
 - **Accesibilidad:** el orden del DOM es menú (en celular), marca, navegación e iconos. Ambas
   navegaciones usan `nav aria-label="Principal"`; solo una es visible en cada tamaño, la otra
-  tiene `display: none` y queda fuera del árbol de accesibilidad. El carrito se nombra
-  "Carrito, 0 productos" y el contador visible es `aria-hidden`.
+  tiene `display: none` y queda fuera del árbol de accesibilidad. El carrito es un enlace que se
+  nombra "Carrito, 3 productos" (o solo "Carrito" mientras carga) y el contador visible es
+  `aria-hidden`.
 
 ### MobileMenu
 
@@ -708,15 +743,125 @@ Estados de datos por vista (carga, vacío, error y éxito):
 - **Contenido (en orden):** `ProductMedia` (`detail`); nombre como `h1`; notas de sabor en
   píldoras si las hay; `ProductPrice` (`detail`); `ColorSelector` si hay colores; botón
   "Agregar al carrito" con su nota; separador `neutral-200` y "Descripción" (`h2`).
-- **Compra:** decisión: la tienda aún no tiene carrito (el contador del encabezado es fijo), así
-  que el botón es `Button unavailable` (`aria-disabled`, enfocable) descrito por la nota visible
-  "La compra aún no está disponible en esta demostración.". Si el producto está agotado, la nota
-  dice "Agotado" en `ink-900` y negritas. No se simula un carrito.
+- **Props:** además de `product`, `addToCart` (la acción `addToCartAction`, que le pasa la
+  página: los componentes no importan de `src/app`).
+- **Compra, tres estados en el mismo lugar:**
+  - **Comprable** (`variantId`, existencias y acción): `AddToCartForm`.
+  - **Agotado:** `Button unavailable` y la nota "Agotado" en `ink-900` y negritas.
+  - **Sin Shopify** (sin `variantId`, como los datos de ejemplo): `Button unavailable`
+    (`aria-disabled`, enfocable) descrito por la nota "La compra aún no está disponible en esta
+    demostración.". No se simula un carrito.
 - **Celular y tableta:** una columna; foto, nombre, precio, color y botón quedan seguidos para
   que la decisión de compra no requiera recorrer la descripción. **Desde `lg`:** dos columnas
   iguales, foto a la izquierda y datos a la derecha.
-- **Accesibilidad:** `<article>`; un solo `h1`. El botón se anuncia como no disponible y lee el
-  motivo con `aria-describedby`.
+- **Accesibilidad:** `<article>`; un solo `h1`. Si no se puede comprar, el botón se anuncia
+  como no disponible y lee el motivo con `aria-describedby`.
+
+### AddToCartForm
+
+- **Propósito:** agregar el producto al carrito desde la ficha sin salir de ella.
+- **Props:** `variantId` y `action` (acción del servidor con la firma de `useActionState`).
+- **Contenido:** en una fila, el selector "Cantidad" (`<select>` nativo de 96 px, 1 a 10, con
+  etiqueta visible) y el botón `primary` "Agregar al carrito", que ocupa el resto; debajo, la
+  región de resultado.
+- **Decisión:** `<select>` y no botones de más y menos, porque en celular abre el selector del
+  sistema, no envía nada al cambiar y deja al botón como elemento dominante.
+- **Estados:** listo; enviando (botón `busy` con "Agregando..."; un segundo envío se cancela);
+  agregado (mensaje `neutral-100` con el enlace subrayado "Ver carrito", de 44 px); error
+  (mensaje con borde `ink-900`: máximo por línea, existencias o falla de Shopify). Al recibir
+  el resultado publica el total para el contador del encabezado.
+- **Accesibilidad:** el mensaje vive en una región `role="status"` presente desde el inicio, y
+  cambia de `key` en cada envío para que se anuncie aunque el texto se repita. El foco se
+  queda en el botón.
+
+### CartLink
+
+- **Propósito:** llevar al carrito y mostrar cuántas piezas tiene desde cualquier página.
+- **Comportamiento:** `IconButton` con `href="/carrito"` y la bolsa. Al montarse pide
+  `GET /api/cart`; después escucha el evento `cafe-ladera:cart-quantity` (`cart-events.ts`)
+  que publican los formularios del carrito con el `totalQuantity` de la acción. Si el evento
+  llega antes que la respuesta, gana el evento.
+- **Decisión:** es un componente de cliente porque el layout no puede leer la cookie (la ficha
+  exige `ensureStatic = "navigation"`).
+- **Estados:** cargando (sin número y nombre "Carrito", para no anunciar un 0 falso); con total
+  (número y "Carrito, N productos", también con 0); error de red (igual que cargando). El
+  contador es absoluto, así que aparecer no mueve nada.
+
+### CartFeedback
+
+- **Propósito:** mostrar y anunciar el resultado de cambiar o quitar una línea.
+- **Comportamiento:** proveedor de contexto que envuelve el `<Suspense>` de la página del
+  carrito; las líneas llaman a `useCartFeedback()`. La región `role="status"` va sobre el
+  contenido, con margen inferior de 24 px cuando tiene mensaje.
+- **Decisión:** el mensaje no vive en cada línea porque al quitarla desaparecería con ella, y
+  va fuera del límite de `<Suspense>` para sobrevivir cuando el carrito queda vacío.
+- **Estilos:** los mismos dos mensajes que `AddToCartForm`. Decisión: no hay color de error,
+  porque el rojo está reservado para promociones; el error se distingue por el borde, las
+  negritas y, sobre todo, por el texto.
+
+### CartView
+
+- **Propósito:** carrito con productos.
+- **Props:** `cart` y las acciones `updateAction` y `removeAction`.
+- **Celular y tableta:** una columna, líneas y luego el resumen. **Desde `lg`:** líneas a la
+  izquierda y el resumen en una columna de 22rem, fijo al desplazarse (`sticky`, 32 px del
+  borde) para que "Pagar" siga a la vista con carritos largos.
+- **Accesibilidad:** `<section>` con `h2` oculto "Productos en tu carrito"; cada línea es un
+  `<li>` con su `h3`.
+
+### CartLineItem
+
+- **Contenido:** foto en un cuadro de 80 px (112 px desde `sm`) con borde `neutral-200`,
+  `object-contain` sobre `white` y carga diferida, o fondo `neutral-100` sin foto; nombre
+  enlazado a la ficha (`h3`), variante si la hay, precio por pieza ("$240.00 c/u") en
+  `ink-700` e importe de la línea en `ink-900` y negritas; debajo, `CartQuantityStepper` y
+  `RemoveCartLineButton`.
+- **Decisión:** los importes del carrito van en `ink-900`, no en el verde de precio, para que
+  el verde de la página sea solo el botón "Pagar".
+- **Accesibilidad:** la foto es decorativa (`alt=""`) porque el nombre está al lado; textos
+  ocultos "Precio por pieza:" e "Importe:"; "c/u" se oculta a lectores de pantalla.
+
+### CartQuantityStepper
+
+- **Contenido:** píldora con borde `neutral-500` (3.45:1), botón de restar, cantidad y botón de
+  sumar, cada botón de 44 px con icono de 20 px. Cada botón envía la cantidad nueva.
+- **Decisión:** botones y no un `<select>` que envíe al cambiar, porque con flechas del teclado
+  algunos navegadores disparan un envío por opción. La cantidad cambia al instante
+  (`useOptimistic`) y vuelve a la real si la acción falla.
+- **Estados:** en 1 restar queda no disponible (para eso está "Quitar") y en 10 sumar;
+  mientras espera, los dos quedan `aria-disabled`.
+- **Accesibilidad:** `role="group"` con el nombre "Cantidad de <producto>"; botones nombrados
+  "Restar una pieza de <producto>" y "Sumar una pieza de <producto>"; la cifra lleva el texto
+  oculto "Cantidad:".
+
+### RemoveCartLineButton
+
+- **Contenido:** enlace visual subrayado "Quitar" (`text-sm`, 44 px de alto); acción
+  secundaria que no compite con "Pagar". Mientras espera dice "Quitando...".
+- **Accesibilidad:** nombre "Quitar <producto> del carrito" (empieza por el texto visible). Al
+  quitarse la línea, el foco pasa al `h1` de la página (`tabIndex={-1}`), porque el botón
+  desaparece.
+
+### CartSummary
+
+- **Contenido:** panel `neutral-100`, radio `lg`: título "Resumen del pedido" (`h2`), subtotal
+  con el número de piezas, botón `primary` "Pagar" a todo el ancho, la nota "El envío y los
+  impuestos se calculan en el pago. Es una tienda de prueba: no se cobra nada real." y el
+  enlace "Seguir comprando" (a `/#cafe`).
+- **Decisión:** "Pagar" es un `<a>` normal (`Button external`) al `checkoutUrl` de Shopify: el
+  cobro ocurre en la página de pago alojada por Shopify. Es la única píldora verde de la página.
+- **Accesibilidad:** `<section>` nombrada por su título; el botón se describe con la nota.
+
+### CartNotice
+
+- **Contenido:** panel blanco con borde `neutral-200`, título (`h2`), texto y botón `dark`
+  "Seguir comprando" (a `/#cafe`). Variantes `empty` y `disabled` (ver estados del carrito).
+  El botón es negro y no verde porque no compra nada.
+
+### CartSkeleton
+
+- Igual que `ProductGridSkeleton`: bloques neutros con la forma de `CartView`, sin textos ni
+  precios, pulso solo con `motion-safe:`, `aria-busy` y texto oculto "Cargando carrito".
 
 ### NotFoundContent
 
@@ -840,6 +985,12 @@ editorial entre Accesorios y La diferencia, con un enlace a `#cafeteras`.
 
 Ruta de navegación, `ProductDetail` (foto y datos) y, si hay otros productos de la misma
 categoría, la sección `muted` "También te puede interesar" con hasta tres `ProductCard`.
+
+## Orden de la página del carrito
+
+Ruta de navegación (Inicio > Carrito), `h1` "Tu carrito" (enfocable por programa), región de
+mensajes (`CartFeedback`) y el contenido: `CartSkeleton` mientras carga y luego `CartNotice` o
+`CartView`. Metadatos: "Carrito | Café Ladera" y `noindex`.
 
 ## Orden de la portada
 

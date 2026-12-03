@@ -319,3 +319,31 @@ export function TagIcon(props: IconProps) {
     </IconBase>
   );
 }
+
+/**
+ * Signo de menos, para restar una pieza en el carrito.
+ *
+ * @param props - Propiedades del icono.
+ * @returns El icono.
+ */
+export function MinusIcon(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <path d="M5 12h14" />
+    </IconBase>
+  );
+}
+
+/**
+ * Signo de más, para sumar una pieza en el carrito.
+ *
+ * @param props - Propiedades del icono.
+ * @returns El icono.
+ */
+export function PlusIcon(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <path d="M5 12h14M12 5v14" />
+    </IconBase>
+  );
+}

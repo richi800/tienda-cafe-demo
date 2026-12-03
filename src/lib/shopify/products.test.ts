@@ -29,6 +29,7 @@ function node(overrides: Partial<ShopifyProductNode> = {}): ShopifyProductNode {
     variants: {
       nodes: [
         {
+          id: "gid://shopify/ProductVariant/10",
           price: { amount: "220.0", currencyCode: "USD" },
           compareAtPrice: { amount: "0.0", currencyCode: "USD" },
         },
@@ -116,6 +117,7 @@ describe("mapShopifyProduct", () => {
       flavorNotes: [],
       price: { amount: "220.0", currencyCode: "USD" },
       availableForSale: true,
+      variantId: "gid://shopify/ProductVariant/10",
     });
     expect(product.compareAtPrice).toBeUndefined();
   });

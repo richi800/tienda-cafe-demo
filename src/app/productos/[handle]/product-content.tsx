@@ -8,6 +8,7 @@
 
 import { notFound } from "next/navigation";
 
+import { addToCartAction } from "@/app/cart-actions";
 import { Breadcrumb } from "@/components/Breadcrumb";
 import { Container } from "@/components/Container";
 import { ProductDetail } from "@/components/ProductDetail";
@@ -63,7 +64,7 @@ export async function ProductContent({ params }: Pick<PageProps<"/productos/[han
           ]}
         />
         <div className="mt-4">
-          <ProductDetail product={product} />
+          <ProductDetail product={product} addToCart={addToCartAction} />
         </div>
       </Container>
 
