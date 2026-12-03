@@ -91,17 +91,16 @@ type ProductsQueryData = {
 /**
  * Reglas para deducir la categoría de la tienda. Se evalúan en orden sobre el nombre de la
  * categoría de la taxonomía estándar de Shopify (`category.name`) y, si falta, sobre
- * `productType`. Las máquinas van antes que el café porque sus nombres también dicen
- * "Coffee" (por ejemplo "Coffee Makers").
+ * `productType`. Los molinos y las máquinas van antes que el café porque sus nombres también
+ * dicen "Coffee" (por ejemplo "Coffee Grinders" o "Coffee Makers"). Los molinos se venden
+ * como accesorio, igual que en el catálogo de ejemplo.
  */
 const CATEGORY_RULES: readonly {
   pattern: RegExp;
   category: ProductCategory;
 }[] = [
-  {
-    pattern: /maker|machine|espresso machine|cafetera|grinder|molino/i,
-    category: "machines",
-  },
+  { pattern: /grinder|molin/i, category: "accessories" },
+  { pattern: /maker|machine|cafetera/i, category: "machines" },
   { pattern: /coffee|caf[eé]/i, category: "coffee" },
 ];
 

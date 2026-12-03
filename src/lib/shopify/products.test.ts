@@ -48,6 +48,12 @@ describe("mapCategory", () => {
     expect(mapCategory("Espresso Machines", "")).toBe("machines");
   });
 
+  it("clasifica los molinos como accesorio aunque su nombre diga Coffee", () => {
+    expect(mapCategory("Coffee Grinders", "")).toBe("accessories");
+    expect(mapCategory(null, "Molino de café")).toBe("accessories");
+    expect(mapCategory(null, "Molinillo")).toBe("accessories");
+  });
+
   it("usa productType si no hay categoría", () => {
     expect(mapCategory(null, "Café")).toBe("coffee");
   });

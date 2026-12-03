@@ -108,8 +108,10 @@ se evaluará al conectar Shopify, porque obligaría a consultar el catálogo en 
     MXN). `compareAtPrice` de `null` o 0 se trata como "sin precio anterior".
   - **Categoría** (`mapCategory`): se deduce del nombre de la categoría de la taxonomía estándar
     de Shopify (`category.name`, por ejemplo "Coffee Beans & Ground Coffee") y, si falta, de
-    `productType`. Las reglas buscan primero máquinas (maker, machine, grinder…) y luego café;
-    lo demás es accesorio. Decisión: la taxonomía la asigna Shopify al crear el producto, así que
+    `productType`. Las reglas buscan primero molinos (grinder, molino, molinillo), que son
+    accesorios; luego máquinas (maker, machine, cafetera) y luego café; lo demás es accesorio.
+    Los molinos van primero porque la taxonomía los llama "Coffee Grinders" y caerían en café.
+    Decisión: la taxonomía la asigna Shopify al crear el producto, así que
     no depende de que el administrador llene campos propios. Si más adelante hace falta control
     fino, se puede pasar a colecciones sin cambiar a quien consume `Product`.
   - **Notas de sabor:** metafield `custom.flavor_notes` (lista o texto separado por comas); si
