@@ -7,9 +7,10 @@
 import Image from "next/image";
 import Link from "next/link";
 
+import { CartLink } from "./CartLink";
 import { Container } from "./Container";
 import { IconButton } from "./IconButton";
-import { BagIcon, HeartIcon, SearchIcon, UserIcon } from "./icons";
+import { HeartIcon, SearchIcon, UserIcon } from "./icons";
 import { MAIN_NAV_ITEMS, navToneClassName } from "./main-navigation";
 import { MobileMenu } from "./MobileMenu";
 
@@ -23,8 +24,6 @@ const MOBILE_MENU_ID = "menu-principal";
 export type HeaderProps = {
   /** Ruta pública del logo, o `null` para mostrar el nombre de la marca en texto. */
   logoSrc: string | null;
-  /** Número de productos en el carrito. Por defecto 0. */
-  cartCount?: number;
 };
 
 /**
@@ -34,10 +33,13 @@ export type HeaderProps = {
  * vive en el panel del menú. Desde `xl`: marca a la izquierda, navegación en línea y los
  * iconos a la derecha. El orden del DOM coincide con el orden visual en ambos casos.
  *
+ * El carrito es `CartLink`, un componente de cliente que obtiene su número en el navegador:
+ * el encabezado sigue siendo estático aunque el carrito dependa de cada visitante.
+ *
  * @param props - Propiedades del encabezado.
  * @returns El elemento `<header>` de la página.
  */
-export function Header({ logoSrc, cartCount = 0 }: HeaderProps) {
+export function Header({ logoSrc }: HeaderProps) {
   return (
     <header className="relative border-b border-neutral-200 bg-white">
       <Container className="flex min-h-16 items-center gap-1 xl:min-h-20 xl:gap-8">
@@ -70,9 +72,7 @@ export function Header({ logoSrc, cartCount = 0 }: HeaderProps) {
           <IconButton label="Mi cuenta">
             <UserIcon />
           </IconButton>
-          <IconButton label={`Carrito, ${formatItemCount(cartCount)}`} badge={cartCount}>
-            <BagIcon />
-          </IconButton>
+          <CartLink />
         </div>
       </Container>
     </header>
@@ -108,14 +108,4 @@ function BrandLink({ logoSrc }: { logoSrc: string | null }) {
       )}
     </Link>
   );
-}
-
-/**
- * Describe una cantidad de productos con el singular o plural correcto.
- *
- * @param count - Cantidad de productos.
- * @returns Por ejemplo `"1 producto"` o `"3 productos"`.
- */
-function formatItemCount(count: number): string {
-  return count === 1 ? "1 producto" : `${count} productos`;
 }

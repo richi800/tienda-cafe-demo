@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { Product } from "@/domain/product";
 
@@ -16,7 +16,12 @@ const product: Product = {
   availableForSale: true,
 };
 
-const render = (value: Product) => renderToStaticMarkup(<ProductDetail product={value} />);
+const addToCart = vi.fn(async () => ({ status: "idle" as const }));
+
+const render = (value: Product, withAction = true) =>
+  renderToStaticMarkup(
+    <ProductDetail product={value} addToCart={withAction ? addToCart : undefined} />,
+  );
 
 describe("ProductDetail", () => {
   it("muestra el nombre como h1, las notas de sabor y la descripción", () => {
@@ -48,7 +53,7 @@ describe("ProductDetail", () => {
     expect(html).toContain("20% de descuento");
   });
 
-  it("deshabilita Agregar al carrito y explica que la compra no está disponible", () => {
+  it("sin variante de Shopify deshabilita Agregar al carrito y explica el motivo", () => {
     const html = render(product);
 
     expect(html).toMatch(
@@ -66,6 +71,31 @@ describe("ProductDetail", () => {
     expect(html).toMatch(new RegExp(`<p id="${PURCHASE_NOTE_ID}"[^>]*>Agotado</p>`));
     expect(html).toContain('aria-disabled="true"');
     expect(html).not.toContain(PURCHASE_UNAVAILABLE_NOTE);
+    expect(html).not.toContain("<form");
+  });
+
+  it("agotado con variante sigue sin formulario y dice Agotado", () => {
+    const html = render({ ...product, variantId: "gid://v/1", availableForSale: false });
+
+    expect(html).not.toContain("<form");
+    expect(html).toMatch(new RegExp(`<p id="${PURCHASE_NOTE_ID}"[^>]*>Agotado</p>`));
+  });
+
+  it("con variante y existencias muestra el formulario de compra", () => {
+    const html = render({ ...product, variantId: "gid://v/1" });
+
+    expect(html).toContain("<form");
+    expect(html).toMatch(/<input type="hidden" name="variantId" value="gid:\/\/v\/1"/);
+    expect(html).toMatch(/<button type="submit"[^>]*>Agregar al carrito<\/button>/);
+    expect(html).not.toContain('aria-disabled="true"');
+    expect(html).not.toContain(PURCHASE_UNAVAILABLE_NOTE);
+  });
+
+  it("sin la acción del carrito no muestra el formulario aunque haya variante", () => {
+    const html = render({ ...product, variantId: "gid://v/1" }, false);
+
+    expect(html).not.toContain("<form");
+    expect(html).toContain(PURCHASE_UNAVAILABLE_NOTE);
   });
 
   it("muestra el selector de color solo si hay colores", () => {

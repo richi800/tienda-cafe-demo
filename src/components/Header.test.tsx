@@ -55,15 +55,10 @@ describe("Header", () => {
     expect(html).toContain('aria-label="Mi cuenta"');
   });
 
-  it("nombra el carrito con la cantidad de productos", () => {
-    expect(renderToStaticMarkup(<Header logoSrc={null} />)).toContain(
-      'aria-label="Carrito, 0 productos"',
-    );
-    expect(renderToStaticMarkup(<Header logoSrc={null} cartCount={1} />)).toContain(
-      'aria-label="Carrito, 1 producto"',
-    );
-    expect(renderToStaticMarkup(<Header logoSrc={null} cartCount={3} />)).toContain(
-      'aria-label="Carrito, 3 productos"',
-    );
+  it("enlaza el carrito a /carrito sin número hasta que el navegador lo obtiene", () => {
+    const html = renderToStaticMarkup(<Header logoSrc={null} />);
+
+    expect(html).toMatch(/<a aria-label="Carrito"[^>]*href="\/carrito"/);
+    expect(html).not.toContain("Carrito, 0 productos");
   });
 });

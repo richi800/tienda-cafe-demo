@@ -31,6 +31,19 @@ export type ButtonProps = {
   unavailable?: boolean;
   /** `id` del texto que explica la acción o el motivo de que no esté disponible. */
   describedBy?: string;
+  /** Tipo del `<button>`: `submit` dentro de un formulario. Por defecto `button`. */
+  type?: "button" | "submit";
+  /**
+   * Marca una acción en curso (por ejemplo, el envío de un formulario). Conserva la variante y
+   * agrega `aria-disabled="true"` y el cursor de espera; el texto del botón debe decir qué está
+   * pasando. No usa `disabled` para no quitarle el foco; quien lo usa cancela un segundo envío.
+   */
+  busy?: boolean;
+  /**
+   * Con `href`, renderiza un `<a>` normal en lugar de `next/link`, para destinos fuera de la
+   * tienda como la página de pago de Shopify.
+   */
+  external?: boolean;
   /** Clases adicionales de disposición, por ejemplo `w-full`. */
   className?: string;
 };
@@ -51,12 +64,15 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
  */
 const UNAVAILABLE_CLASSES = "cursor-not-allowed bg-neutral-200 text-ink-700";
 
+/** Cursor de espera mientras la acción está en curso; el color de la variante no cambia. */
+const BUSY_CLASSES = "cursor-progress";
+
 /**
  * Muestra un botón con el estilo de la variante indicada.
  *
  * @param props - Propiedades del botón.
- * @returns Un enlace de `next/link` si recibe `href` y está disponible; si no, un
- * `<button type="button">`.
+ * @returns Un enlace (de `next/link`, o `<a>` si es `external`) si recibe `href` y está
+ * disponible; si no, un `<button>` del `type` indicado.
  */
 export function Button({
   children,
@@ -64,10 +80,23 @@ export function Button({
   href,
   unavailable = false,
   describedBy,
+  type = "button",
+  busy = false,
+  external = false,
   className = "",
 }: ButtonProps) {
-  const stateClasses = unavailable ? UNAVAILABLE_CLASSES : VARIANT_CLASSES[variant];
+  const stateClasses = unavailable
+    ? UNAVAILABLE_CLASSES
+    : `${VARIANT_CLASSES[variant]}${busy ? ` ${BUSY_CLASSES}` : ""}`;
   const classes = `${BASE_CLASSES} ${stateClasses} ${className}`.trim();
+
+  if (href !== undefined && !unavailable && external) {
+    return (
+      <a href={href} aria-describedby={describedBy} className={classes}>
+        {children}
+      </a>
+    );
+  }
 
   if (href !== undefined && !unavailable) {
     return (
@@ -79,8 +108,8 @@ export function Button({
 
   return (
     <button
-      type="button"
-      aria-disabled={unavailable ? "true" : undefined}
+      type={type}
+      aria-disabled={unavailable || busy ? "true" : undefined}
       aria-describedby={describedBy}
       className={classes}
     >

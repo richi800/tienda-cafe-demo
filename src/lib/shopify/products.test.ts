@@ -29,6 +29,7 @@ function node(overrides: Partial<ShopifyProductNode> = {}): ShopifyProductNode {
     variants: {
       nodes: [
         {
+          id: "gid://shopify/ProductVariant/10",
           price: { amount: "220.0", currencyCode: "USD" },
           compareAtPrice: { amount: "0.0", currencyCode: "USD" },
         },
@@ -46,6 +47,12 @@ describe("mapCategory", () => {
   it("reconoce cafeteras aunque su nombre diga Coffee", () => {
     expect(mapCategory("Coffee Makers", "")).toBe("machines");
     expect(mapCategory("Espresso Machines", "")).toBe("machines");
+  });
+
+  it("clasifica los molinos como accesorio aunque su nombre diga Coffee", () => {
+    expect(mapCategory("Coffee Grinders", "")).toBe("accessories");
+    expect(mapCategory(null, "Molino de café")).toBe("accessories");
+    expect(mapCategory(null, "Molinillo")).toBe("accessories");
   });
 
   it("usa productType si no hay categoría", () => {
@@ -110,6 +117,7 @@ describe("mapShopifyProduct", () => {
       flavorNotes: [],
       price: { amount: "220.0", currencyCode: "USD" },
       availableForSale: true,
+      variantId: "gid://shopify/ProductVariant/10",
     });
     expect(product.compareAtPrice).toBeUndefined();
   });

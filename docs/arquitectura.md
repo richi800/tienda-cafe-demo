@@ -35,6 +35,8 @@ no obliga a tocar la interfaz.
 | ---------------------- | --------------------------------------- | ---------------------------------------- |
 | `/`                    | `src/app/page.tsx`                      | Estático; el catálogo, dentro de `<Suspense>` |
 | `/productos/[handle]`  | `src/app/productos/[handle]/page.tsx`   | Estático; un HTML por producto en el build |
+| `/carrito`             | `src/app/carrito/page.tsx`              | Dinámico dentro de `<Suspense>` (lee la cookie del carrito) |
+| `GET /api/cart`        | `src/app/api/cart/route.ts`             | Dinámico; total de piezas para el contador del encabezado |
 | Cualquier otra         | `src/app/not-found.tsx`                 | 404 general de la tienda                 |
 
 ### Portada
@@ -108,10 +110,14 @@ se evaluará al conectar Shopify, porque obligaría a consultar el catálogo en 
     MXN). `compareAtPrice` de `null` o 0 se trata como "sin precio anterior".
   - **Categoría** (`mapCategory`): se deduce del nombre de la categoría de la taxonomía estándar
     de Shopify (`category.name`, por ejemplo "Coffee Beans & Ground Coffee") y, si falta, de
-    `productType`. Las reglas buscan primero máquinas (maker, machine, grinder…) y luego café;
-    lo demás es accesorio. Decisión: la taxonomía la asigna Shopify al crear el producto, así que
+    `productType`. Las reglas buscan primero molinos (grinder, molino, molinillo), que son
+    accesorios; luego máquinas (maker, machine, cafetera) y luego café; lo demás es accesorio.
+    Los molinos van primero porque la taxonomía los llama "Coffee Grinders" y caerían en café.
+    Decisión: la taxonomía la asigna Shopify al crear el producto, así que
     no depende de que el administrador llene campos propios. Si más adelante hace falta control
     fino, se puede pasar a colecciones sin cambiar a quien consume `Product`.
+  - **Variante:** el `id` de la primera variante queda en `variantId`; es lo que se agrega al
+    carrito. Los datos de ejemplo no lo tienen, así que sin Shopify nada se puede comprar.
   - **Notas de sabor:** metafield `custom.flavor_notes` (lista o texto separado por comas); si
     no existe, la lista queda vacía.
   - **Foto:** `featuredImage` pedida al CDN con `maxWidth` 1200 y formato WebP, porque Shopify
@@ -139,6 +145,55 @@ se evaluará al conectar Shopify, porque obligaría a consultar el catálogo en 
 
 `src/data/sample-products.ts` sigue ofreciendo productos con la misma forma para pruebas, CI y
 desarrollo sin `.env.local`.
+
+### Carrito y pago
+
+El carrito vive en Shopify (Storefront API, `cartCreate`, `cartLinesAdd`, `cartLinesUpdate`,
+`cartLinesRemove`); la tienda solo guarda su identificador. El cobro no se programa: el botón
+"Pagar" lleva al `checkoutUrl` que devuelve Shopify, la página de pago alojada por la tienda.
+
+- `src/domain/cart.ts`: tipos `Cart` y `CartLine`, el máximo de 10 piezas por línea
+  (`MAX_LINE_QUANTITY`) y la validación de cantidades (`parseQuantity`).
+- `src/lib/shopify/cart.ts`: las cinco operaciones GraphQL, con un fragmento común de campos, y
+  la adaptación al dominio. Los `userErrors` de Shopify se convierten en un error.
+- `src/data/cart.ts`: lee y guarda el identificador en la cookie `cart_id` (`httpOnly`,
+  `sameSite=lax`, `secure` en producción, dos semanas). Si el carrito ya no existe (caducó o se
+  pagó), `getCart` devuelve `null` y el siguiente "Agregar" crea uno nuevo. Sin variables de
+  Shopify (`isCartEnabled`) no hay carrito.
+- `src/app/cart-actions.ts`: acciones del servidor (`addToCartAction`, `updateCartLineAction`,
+  `removeCartLineAction`) con la firma de `useActionState`. Como cualquiera puede invocarlas con
+  un POST, validan todo: la variante debe estar en el catálogo y a la venta, la cantidad es un
+  entero de 1 a 10 y la línea debe pertenecer al carrito de la cookie. Shopify ajusta en silencio
+  la cantidad a las existencias, así que la acción compara el resultado y avisa si quedó menos.
+  Los fallos de Shopify van al log del servidor y el visitante recibe un mensaje genérico. Al
+  terminar llaman a `refresh()` y devuelven `totalQuantity`.
+
+Decisión: el contador del encabezado se pide desde el navegador (`GET /api/cart`) y se
+actualiza con el `totalQuantity` de cada acción. La ficha de producto exige
+`ensureStatic = "navigation"`, que también cubre el layout raíz, y esa validación rechaza
+`cookies()` aunque esté dentro de `<Suspense>`. Leer la cookie en el layout habría obligado a
+quitar la ficha estática y el 404 correcto que depende de ella.
+
+Interfaz del carrito:
+
+- Los componentes no importan de `src/app`, así que las acciones les llegan por props: la ficha
+  (`product-content.tsx`) pasa `addToCartAction` a `ProductDetail`, y `/carrito`
+  (`cart-content.tsx`) pasa `updateCartLineAction` y `removeCartLineAction` a `CartView`.
+  `CartActionResult` (`src/components/use-cart-action.ts`) repite la forma de
+  `CartActionState`; si divergen, TypeScript falla donde la página pasa la acción.
+- `useCartAction` envuelve la acción con `useActionState`; al recibir la respuesta publica el
+  total en el evento de ventana `cafe-ladera:cart-quantity` (`src/components/cart-events.ts`),
+  que escucha `CartLink` en el encabezado. Se hace dentro de la acción y no en un efecto porque
+  al quitar una línea `refresh()` desmonta su formulario en el mismo render.
+- Limitación: como la acción se envuelve en una función del cliente, los formularios del
+  carrito necesitan JavaScript (sin él, el envío no hace nada). Se prefirió así para actualizar
+  el contador, anunciar resultados y mover el foco de forma fiable.
+- `/carrito` lee el carrito en `CartContent` dentro de `<Suspense>`. Sin variables de Shopify
+  devuelve el aviso de compra no disponible antes de leer la cookie, así que en la CI la ruta
+  queda estática; con Shopify es parcialmente prerenderizada (título y esqueleto estáticos).
+
+Pagos de prueba: es una tienda de desarrollo, así que en el admin de Shopify se activa el
+proveedor de pruebas (Bogus Gateway) en Configuración > Pagos. Ningún pago es real.
 
 ### Imágenes
 
@@ -208,6 +263,9 @@ siguiente build. La función de existencia se inyecta para probarla sin tocar el
 
 - **App Router y Server Components.** Las consultas a Shopify se hacen en el servidor; el token
   de la Storefront API nunca llega al navegador y se envía menos JavaScript al cliente.
+- **Acciones del servidor para el carrito.** Los cambios del carrito pasan por Server Actions,
+  no por llamadas del navegador a Shopify, por la misma razón: el token y la cookie del carrito
+  (`httpOnly`) solo se usan en el servidor.
 - **Dominio independiente.** Los tipos del dominio reflejan la forma de la Storefront API
   (`Money` equivale a `MoneyV2`) para minimizar transformaciones, pero no dependen de ella.
 - **Configuración validada al usarse.** `readShopifyConfig` recibe el entorno como parámetro y
@@ -219,14 +277,17 @@ siguiente build. La función de existencia se inyecta para probarla sin tocar el
   directamente desde `tsconfig.json`. El entorno por defecto es `node`: los componentes sin
   estado se prueban con `renderToStaticMarkup` de `react-dom/server` revisando el HTML.
 - **jsdom y Testing Library solo donde hay interacción.** Los archivos que prueban clics, teclado
-  o foco (`MobileMenu.interaction.test.tsx`, `Faq`, `SectionNav`, `HelpWidget`, `ColorSelector`) declaran
+  o foco (`MobileMenu.interaction.test.tsx`, `Faq`, `SectionNav`, `HelpWidget`, `ColorSelector` y
+  los formularios del carrito: `AddToCartForm`, `CartLink`, `CartQuantityStepper`,
+  `RemoveCartLineButton`) declaran
   `// @vitest-environment jsdom` al inicio y usan `@testing-library/react` y `user-event`. Así el
   resto de la suite sigue en `node`, que es más rápido. `IntersectionObserver` se simula en la
-  prueba cuando hace falta.
+  prueba cuando hace falta; `fetch` y las acciones del servidor, también.
 - **Componentes de cliente mínimos.** Llevan `"use client"` solo las hojas interactivas:
   `AnnouncementBar`, `MobileMenu`, `HeroTabs` y `SectionNav` (sección visible con
-  `useActiveSection`), `Faq` (Mostrar más), `HelpWidget` (diálogo) y `ColorSelector` (color
-  elegido en la ficha). `Header`, `Hero`, `CategorySection`, `ProductCard`, `ProductDetail` y
+  `useActiveSection`), `Faq` (Mostrar más), `HelpWidget` (diálogo), `ColorSelector` (color
+  elegido en la ficha) y los del carrito: `AddToCartForm`, `CartLink` (contador del
+  encabezado), `CartFeedback`, `CartQuantityStepper` y `RemoveCartLineButton`. `Header`, `Hero`, `CategorySection`, `ProductCard`, `ProductDetail` y
   `Footer` siguen siendo Server Components. La portada y las fichas se prerenderizan como
   contenido estático.
 - **Sistema de diseño con tokens de Tailwind CSS v4.** Colores, radios, espacios semánticos y
